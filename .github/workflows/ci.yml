@@ -39,6 +39,11 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
+      - name: Install raster renderer system libraries and font
+        # Skia's Linux CPU raster wheel also links GL/EGL; no display is needed by these tests.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libegl-mesa0 libgl1 fontconfig fonts-dejavu-core
       - name: Install from uv.lock (fails if the lock is out of date)
         run: uv sync --locked
       - name: Physics checks (headless, no rendering)

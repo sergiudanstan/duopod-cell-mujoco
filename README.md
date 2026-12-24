@@ -63,7 +63,11 @@ uv run python tools/export_trajectory.py   # physics run -> ../duopod-cell-pro/p
 uv run mjpython tools/view.py       # interactive viewer (macOS; use python on Linux / Windows)
 ```
 
-The MP4/PNG exporter uses Skia for the text overlay/PNG output and the bundled imageio-ffmpeg encoder for H.264. It requires a system font (Arial/Helvetica preferred on macOS, otherwise the platform default) as well as a working MuJoCo offscreen/OpenGL backend.
+The MP4/PNG exporter uses Skia for the text overlay/PNG output and the bundled imageio-ffmpeg encoder for H.264. It requires a system font (Arial/Helvetica preferred on macOS, otherwise the platform default) as well as a working MuJoCo offscreen/OpenGL backend. On Ubuntu 24.04, install the system libraries before running the renderer or render-output tests:
+
+```sh
+sudo apt-get install libegl1 libegl-mesa0 libgl1 fontconfig fonts-dejavu-core
+```
 
 ## Vendor CAD (optional, local only)
 
