@@ -6,13 +6,11 @@ Writes ~/Downloads/duopod_cell_mujoco/duopod_cell_mujoco[_procedural].mp4 and st
 import argparse
 from pathlib import Path
 
-import imageio.v2 as imageio
 import mujoco
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
 
 from duopod_mj import geometry as g
 from duopod_mj import sim
+from duopod_mj.render_output import draw_overlay, video_writer, write_png
 
 OUT = Path.home() / "Downloads" / "duopod_cell_mujoco"
 W, H, FPS = 1600, 900, 30
@@ -33,31 +31,19 @@ def camera(name):
     return c
 
 
-def font(size):
-    for f in ("/System/Library/Fonts/Supplemental/Arial.ttf", "/System/Library/Fonts/Helvetica.ttc"):
-        try:
-            return ImageFont.truetype(f, size)
-        except OSError:
-            pass
-    return ImageFont.load_default()
-
-
-F1, F2 = font(26), font(20)
 LABEL = {"wait": "wait for carton", "down": "descend", "grip": "vacuum on", "holdB": "belt B drop zone check",
          "transfer": "transfer A -> B", "release": "vacuum off", "back": "return", "backPick": "straight to next carton"}
 
 
 def overlay(img, cell, view):
-    im = Image.fromarray(img)
-    d = ImageDraw.Draw(im, "RGBA")
-    d.rounded_rectangle((16, 16, 640, 150), 12, fill=(255, 255, 255, 215))
-    d.text((32, 26), "DuoPod transfer cell · MuJoCo physics", font=F1, fill=(20, 20, 20, 255))
     tq = cell.d.sensordata[[cell.sensor["tqL"], cell.sensor["tqR"]]] / (cell.p.ratio * cell.p.eta)
-    d.text((32, 64), f"t {cell.d.time:5.2f} s   robot: {LABEL.get(cell.state, cell.state)}", font=F2, fill=(40, 40, 40, 255))
-    d.text((32, 92), f"placed {len(cell.placed):2d}/{cell.p.n_cartons}   vacuum {'ON ' if cell.vac else 'off'}   "
-                     f"motor torque M1 {tq[1]:+5.2f}  M2 {tq[0]:+5.2f} Nm", font=F2, fill=(40, 40, 40, 255))
-    d.text((32, 120), f"camera: {view}   escapement {'open' if cell.blade_open else 'closed'}", font=F2, fill=(90, 90, 90, 255))
-    return np.asarray(im)
+    return draw_overlay(img, [
+        (26, "DuoPod transfer cell · MuJoCo physics", 26, 20),
+        (64, f"t {cell.d.time:5.2f} s   robot: {LABEL.get(cell.state, cell.state)}", 20, 40),
+        (92, f"placed {len(cell.placed):2d}/{cell.p.n_cartons}   vacuum {'ON ' if cell.vac else 'off'}   "
+             f"motor torque M1 {tq[1]:+5.2f}  M2 {tq[0]:+5.2f} Nm", 20, 40),
+        (120, f"camera: {view}   escapement {'open' if cell.blade_open else 'closed'}", 20, 90),
+    ])
 
 
 def view_at(t, dur):
@@ -85,7 +71,6 @@ def main():
     opt.sitegroup[:] = 0                                       # hide sensor sites
     opt.flags[mujoco.mjtVisFlag.mjVIS_RANGEFINDER] = 0          # hide photo-eye rays
     mp4 = OUT / f"duopod_cell_mujoco{tag}.mp4"
-    writer = imageio.get_writer(mp4, fps=FPS, codec="libx264", quality=8, macro_block_size=1, pixelformat="yuv420p")
     stills = {1.5: "iso", 3.40: "pick", 3.9: "pick", 5.0: "front", 6.0: "robot", 7.0: "top"}
     done = set()
 
@@ -94,17 +79,17 @@ def main():
         v = view_at(t, None)
         r.update_scene(c.d, camera(v), opt)
         img = r.render()
-        writer.append_data(overlay(img, c, v))
+        write_frame(overlay(img, c, v))
         for ts, sv in stills.items():
             if ts not in done and t >= ts:
                 done.add(ts)
                 r.update_scene(c.d, camera(sv), opt)
                 path = OUT / "shots" / f"{sv}_{ts:.2f}{tag}.png"
-                Image.fromarray(overlay(r.render(), c, sv)).save(path)
+                write_png(path, overlay(r.render(), c, sv))
                 print(path)
 
-    cell.run(t_end=a.seconds, on_frame=frame, frame_dt=1 / FPS)
-    writer.close()
+    with video_writer(mp4, W, H, FPS) as write_frame:
+        cell.run(t_end=a.seconds, on_frame=frame, frame_dt=1 / FPS)
     print(mp4)
     print(f"placed {len(cell.placed)} cartons in {cell.d.time:.2f} s")
 
