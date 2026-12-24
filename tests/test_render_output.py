@@ -68,10 +68,11 @@ def test_video_writer_preserves_format_and_closes(monkeypatch, tmp_path):
 
 def test_video_writer_closes_after_failure(monkeypatch, tmp_path):
     fake = Mock()
+    fake.send.side_effect = (None, RuntimeError("frame failed"))
     monkeypatch.setattr(render_output.imageio_ffmpeg, "write_frames", Mock(return_value=fake))
     with pytest.raises(RuntimeError, match="frame failed"):
-        with render_output.video_writer(tmp_path / "not-created.mp4", 4, 2, 30):
-            raise RuntimeError("frame failed")
+        with render_output.video_writer(tmp_path / "not-created.mp4", 4, 2, 30) as send:
+            send(np.zeros((2, 4, 3), dtype=np.uint8))
     fake.close.assert_called_once()
 
 
