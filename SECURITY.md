@@ -37,7 +37,7 @@ MJCF XML text; `tools/export_trajectory.py` writes a JSON file to a path given o
 by default into a sibling repository. Also in scope: anything in this repository's workflows that
 could publish a release not built from `main`.
 
-Out of scope: vulnerabilities in MuJoCo, numpy, imageio or trimesh themselves (report upstream), the
+Out of scope: vulnerabilities in MuJoCo, numpy, imageio-ffmpeg, Skia or trimesh themselves (report upstream), the
 vendor CAD, which is not redistributed here, and the accuracy of the simulation. A wrong torque or
 clearance result is a correctness bug; file it as a normal issue.
 
