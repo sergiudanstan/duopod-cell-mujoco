@@ -3,7 +3,7 @@ name = "duopod-cell-mujoco"
 version = "0.1.1"
 description = "MuJoCo physics simulation of a 2-axis parallel robot transfer cell (3 kg cartons, conveyor to conveyor)"
 requires-python = ">=3.12"
-dependencies = ["mujoco==4.0.1", "numpy>=2.0", "imageio-ffmpeg>=0.8.1", "skia-python>=144.1,<145"]
+dependencies = ["mujoco==4.2.0", "numpy>=2.0", "imageio-ffmpeg>=0.8.1", "skia-python>=144.1,<145"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
